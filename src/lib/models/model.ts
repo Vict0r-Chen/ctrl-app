@@ -5,6 +5,9 @@
 // only through this definition, so components do not need to check for
 // specific models.
 
+import { ConfigIndex } from 'lib/ctrl'
+import { HID } from 'lib/hid'
+
 // Position of a section in the profile page.
 export interface ButtonLayout {
   column?: number | string
@@ -54,4 +57,8 @@ export interface ModelDefinition {
   pollingRates: number[]
   // Global lighting settings (CONFIG LIGHT_*).
   hasLighting: boolean
+  // Procedures not offered in the action picker.
+  unsupportedProcs: HID[]
+  // Advanced settings not shown.
+  unsupportedConfigs: ConfigIndex[]
 }

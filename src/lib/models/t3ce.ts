@@ -4,7 +4,8 @@
 // GameSir Tarantula 3 CE in Alpakka mode. Every difference with Alpakka is
 // defined in this file.
 
-import { SectionIndex } from 'lib/ctrl'
+import { SectionIndex, ConfigIndex } from 'lib/ctrl'
+import { HID } from 'lib/hid'
 import { ButtonLayout, LedBarPattern, ModelDefinition } from 'lib/models/model'
 
 // Top center buttons, 3 rows x 2 columns above the cover art, in the same
@@ -70,4 +71,8 @@ export const T3CE: ModelDefinition = {
   pollingRates: [250, 1000, 4000, 8000],
   // V shaped strip and Home button, shared by all profiles.
   hasLighting: true,
+  // Always powered by USB, no RP2040 bootloader and no wireless.
+  unsupportedProcs: [HID.PROC_BOOTSEL, HID.PROC_PAIR, HID.PROC_SLEEP],
+  // Single gyro, and the touch sensors have no polarity setting.
+  unsupportedConfigs: [ConfigIndex.SWAP_GYROS, ConfigIndex.TOUCH_INVERT_POLARITY],
 }

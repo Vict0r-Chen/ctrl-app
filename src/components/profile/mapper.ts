@@ -8,6 +8,7 @@ import { CtrlThumbstick, CtrlGyro, CtrlGyroAxis, CtrlHome } from 'lib/ctrl'
 import { sectionIsAnalog } from 'lib/ctrl'
 import { ActionGroup } from 'lib/actions'
 import { HID, isAxis } from 'lib/hid'
+import { ModelDefinition, ALPAKKA_V1 } from 'lib/models'
 
 @Component({
   selector: 'app-mapper',
@@ -23,6 +24,7 @@ export class MapperComponent {
   @Input() analog: boolean = false
   @Input() save!: () => Promise<void>
   @Input() getActions!: () => ActionGroup[]
+  @Input() model: ModelDefinition = ALPAKKA_V1
   dialogKeyPicker: any
   pickerGroup = 0
   pickerProfile = 1
@@ -32,6 +34,8 @@ export class MapperComponent {
   HID = HID
 
   constructor() {}
+
+  procIsSupported = (proc: HID) => !this.model.unsupportedProcs.includes(proc)
 
   sectionIsMeta = () => this.section instanceof CtrlSectionMeta
   sectionIsButton = () => this.section instanceof CtrlButton && !(this.section instanceof CtrlHome)

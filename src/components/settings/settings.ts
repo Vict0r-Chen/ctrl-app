@@ -8,6 +8,7 @@ import { InputToggleComponent } from 'components/input_toggle/input_toggle'
 import { InputNumberComponent } from 'components/input_number/input_number'
 import { WebusbService } from 'services/webusb'
 import { ConfigIndex } from 'lib/ctrl'
+import { ALPAKKA_V1 } from 'lib/models'
 
 @Component({
   selector: 'app-settings',
@@ -31,6 +32,8 @@ export class SettingsComponent {
   dialogHelp: any
   helpTitle = 'Title'
   helpText = 'Text'
+  // Template aliases.
+  ConfigIndex = ConfigIndex
 
   constructor(
     private activatedRoute: ActivatedRoute,
@@ -40,6 +43,11 @@ export class SettingsComponent {
 
   ngAfterViewInit() {
     this.load()
+  }
+
+  isSupported(config: ConfigIndex) {
+    const model = this.webusb.selectedDevice?.getModel() || ALPAKKA_V1
+    return !model.unsupportedConfigs.includes(config)
   }
 
   async load() {

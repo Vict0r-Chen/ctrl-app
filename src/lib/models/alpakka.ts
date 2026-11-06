@@ -11,6 +11,8 @@ const ALPAKKA: ModelDefinition = {
   profileOrder: [0, 1, 5, 2, 6, 3, 7, 4, 8, 9, 10, 11, 12],
   pollingRates: [],
   hasLighting: false,
+  unsupportedProcs: [],
+  unsupportedConfigs: [],
 }
 
 export const ALPAKKA_V0: ModelDefinition = {...ALPAKKA, name: 'Alpakka v0'}
