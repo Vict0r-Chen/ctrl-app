@@ -2,9 +2,10 @@
 // Copyright (C) 2023, Input Labs Oy.
 
 import { CtrlSectionMeta, CtrlButton, CtrlRotary, CtrlThumbstick, ButtonMode } from 'lib/ctrl'
-import { SectionIndex, CtrlGyro, CtrlGyroAxis, CtrlHome } from 'lib/ctrl'
+import { SectionIndex, CtrlSection, CtrlGyro, CtrlGyroAxis, CtrlHome } from 'lib/ctrl'
 import { ActionGroup } from 'lib/actions'
 import { HID } from 'lib/hid'
+import { ModelDefinition, ALPAKKA_V1 } from 'lib/models'
 
 const getEmptyThumbstick = () => {
   return new CtrlThumbstick(
@@ -14,6 +15,8 @@ const getEmptyThumbstick = () => {
 
 export class Profile {
   home: CtrlHome
+  // Model specific buttons (see ModelDefinition.extraButtons), by section index.
+  extraButtons: {[section: number]: CtrlButton} = {}
 
   constructor (
     public meta: CtrlSectionMeta = new CtrlSectionMeta(0, 0, '', 0, 0, 0, 0),
@@ -84,9 +87,18 @@ export class Profile {
     )
   }
 
-  getSections() {
-    return Object.values(this)
+  getSections(model: ModelDefinition = ALPAKKA_V1) {
+    const sections = Object.values(this)
+      .filter((value) => value instanceof CtrlSection)
       .filter((value) => value.sectionIndex!=SectionIndex.HOME)
+      .filter((value) => model.hasRotary || !(value instanceof CtrlRotary))
+    const extraButtons = model.extraButtons.map((button) => this.getExtraButton(button.section))
+    return [...sections, ...extraButtons] as CtrlSection[]
+  }
+
+  getExtraButton(section: number) {
+    if (!this.extraButtons[section]) this.extraButtons[section] = new CtrlButton(0, section, 0)
+    return this.extraButtons[section]
   }
 
   thumbstickHasAxis(thumbstick: CtrlThumbstick, isAxisFunc: (x:HID)=>boolean) {

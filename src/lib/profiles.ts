@@ -101,11 +101,18 @@ export class Profiles {
     profile.buttonRStickDL = await getButton(SectionIndex.RSTICK_DL)
     profile.buttonRStickDR = await getButton(SectionIndex.RSTICK_DR)
     profile.buttonRStickPush = await getButton(SectionIndex.RSTICK_PUSH)
+    const model = this.device.getModel()
     // Rotary.
-    const rotaryUp = await this.device.tryGetSection(profileIndex, SectionIndex.ROTARY_UP) as CtrlRotary
-    const rotaryDown = await this.device.tryGetSection(profileIndex, SectionIndex.ROTARY_DOWN) as CtrlRotary
-    profile.rotaryUp = rotaryUp
-    profile.rotaryDown = rotaryDown
+    if (model.hasRotary) {
+      const rotaryUp = await this.device.tryGetSection(profileIndex, SectionIndex.ROTARY_UP) as CtrlRotary
+      const rotaryDown = await this.device.tryGetSection(profileIndex, SectionIndex.ROTARY_DOWN) as CtrlRotary
+      profile.rotaryUp = rotaryUp
+      profile.rotaryDown = rotaryDown
+    }
+    // Model specific buttons.
+    for (const button of model.extraButtons) {
+      profile.extraButtons[button.section] = await getButton(button.section)
+    }
     // Thumbstick mode.
     const lStick = await this.device.tryGetSection(profileIndex, SectionIndex.LSTICK_SETTINGS) as CtrlThumbstick
     const rStick = await this.device.tryGetSection(profileIndex, SectionIndex.RSTICK_SETTINGS) as CtrlThumbstick
@@ -127,7 +134,7 @@ export class Profiles {
   saveToBlob(profileIndex: number) {
     const profile = this.profiles[profileIndex]
     const data:number[] = []
-    for(const section of profile.getSections()) {
+    for(const section of profile.getSections(this.device.getModel())) {
       const sectionBinary = new Uint8Array(60)
       const payload = section.payload().slice(1)  // Remove profile index.
       for (let [i, value] of payload.entries()) {
@@ -150,7 +157,8 @@ export class Profiles {
         profileIndex,
         ...rawData,
       ]
-      const section = Ctrl.decode(new Uint8Array(sectionData)) as CtrlSection
+      const hasRotary = this.device.getModel().hasRotary
+      const section = Ctrl.decode(new Uint8Array(sectionData), hasRotary) as CtrlSection
       sections.push(section)
     }
     sections = this.upgradeFrom097(sections)

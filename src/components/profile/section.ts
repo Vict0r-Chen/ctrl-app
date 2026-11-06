@@ -15,6 +15,7 @@ import { SectionIndex, sectionIsAnalog } from 'lib/ctrl'
 import { ThumbstickMode, GyroMode } from 'lib/ctrl'
 import { HID, isAxis, isMouseAxis, isScrollAxis, isGamepadAxis } from 'lib/hid'
 import { PinV0, PinV1 } from 'lib/pin'
+import { ALPAKKA_V1 } from 'lib/models'
 import { delay } from 'lib/delay'
 import { plotCircle, plotRamp, plotRotation } from 'lib/plot'
 
@@ -102,7 +103,13 @@ export class SectionComponent {
     this.plot()
   }
 
+  getModel() {
+    return this.webusb.selectedDevice?.getModel() || ALPAKKA_V1
+  }
+
   getSectionTitle() {
+    const button = this.getModel().extraButtons.find((x) => x.section == this.section.sectionIndex)
+    if (button) return button.title
     return sectionTitles[this.section.sectionIndex]
   }
 
@@ -234,6 +241,8 @@ export class SectionComponent {
 
   buttonsCanHaveModifiers(button: CtrlButton) {
     const sectionName = SectionIndex[button.sectionIndex]
+    // Model specific sections without enum name (see ModelDefinition.extraButtons).
+    if (!sectionName) return true
     const is_cardinal = (
       sectionName.endsWith('LEFT') ||
       sectionName.endsWith('RIGHT') ||

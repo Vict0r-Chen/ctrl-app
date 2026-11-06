@@ -218,7 +218,9 @@ export class Ctrl {
     return data
   }
 
-  static decode(buffer: Uint8Array) {
+  // `hasRotary` false decodes the rotary section indexes as buttons, for
+  // models without scroll wheel.
+  static decode(buffer: Uint8Array, hasRotary = true) {
     // See: https://github.com/inputlabs/alpakka_firmware/blob/main/docs/ctrl_protocol.md
     const data = Array.from(buffer)
     const msgType = data[2]
@@ -228,7 +230,7 @@ export class Ctrl {
     if (msgType == MessageType.SECTION_SHARE) {
       const section = data[5]
       if (sectionIsMeta(section)) return CtrlSectionMeta.decode(buffer)
-      else if (sectionIsRotary(section)) return CtrlRotary.decode(buffer)
+      else if (sectionIsRotary(section) && hasRotary) return CtrlRotary.decode(buffer)
       else if (sectionIsThumbtick(section)) return CtrlThumbstick.decode(buffer)
       else if (sectionIsGyro(section)) return CtrlGyro.decode(buffer)
       else if (sectionIsGyroAxis(section)) return CtrlGyroAxis.decode(buffer)

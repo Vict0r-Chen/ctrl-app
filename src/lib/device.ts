@@ -26,6 +26,7 @@ import {
   CtrlStatusShare,
   CtrlProfileOverwrite,
 } from 'lib/ctrl'
+import { ModelDefinition, ALPAKKA_V0, ALPAKKA_V1, getModelByDeviceId } from 'lib/models'
 
 const ADDR_IN = 3
 const ADDR_OUT = 4
@@ -40,6 +41,7 @@ export class Device {
   proxiedDevice?: Device
   proxyEnabled: boolean = false
   firmwareVersion = [0, 0, 0]
+  deviceId = 0  // Byte 1 of the last message received from the device.
   logs: string[] = []
   logsProxy: string[] = []
   isConnected = false
@@ -68,6 +70,7 @@ export class Device {
     this.isConnectedRaw = false
     this.isListening = false
     this.firmwareVersion = [0, 0, 0]
+    this.deviceId = 0
   }
 
   async openDevice() {
@@ -97,7 +100,8 @@ export class Device {
       const response = await this.usbDevice.transferIn(ADDR_IN, PACKAGE_SIZE)
       let data = response.data as any
       const array = new Uint8Array(data.buffer)
-      const ctrl = Ctrl.decode(array)
+      if (array[1]) this.deviceId = array[1]
+      const ctrl = Ctrl.decode(array, this.getModel().hasRotary)
       // console.log('Received', ctrl)
       if (ctrl instanceof CtrlLog) this.handleCtrlLog(ctrl)
       if (ctrl instanceof CtrlStatusShare) {
@@ -173,7 +177,16 @@ export class Device {
   }
 
   isAlpakkaV1() {
-    return this.getName() == 'Alpakka' && this.usbDevice.serialNumber == 'v1'
+    // Other models in Alpakka mode may report the same name and serial.
+    const isOtherModel = !!getModelByDeviceId(this.deviceId)
+    return this.getName() == 'Alpakka' && this.usbDevice.serialNumber == 'v1' && !isOtherModel
+  }
+
+  getModel(): ModelDefinition {
+    const model = getModelByDeviceId(this.deviceId)
+    if (model) return model
+    if (this.isAlpakkaV0()) return ALPAKKA_V0
+    return ALPAKKA_V1
   }
 
   isProxy() {
@@ -415,6 +428,7 @@ export const deviceWirelessProxyHandler = {
     if (key == 'isDongle') return ()=>false
     if (key == 'isAlpakkaV0') return ()=>false
     if (key == 'isAlpakkaV1') return ()=>true
+    if (key == 'getModel') return ()=>ALPAKKA_V1
     if (key == 'isProxy') return ()=>true
     return target[property]
   }
