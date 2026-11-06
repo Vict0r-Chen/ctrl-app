@@ -8,6 +8,8 @@ import { WebusbService } from 'services/webusb'
 import { ButtonComponent } from 'components/profile/action_preview'
 import { SectionComponent } from 'components/profile/section'
 import { LedComponent, getProfileLed } from 'components/led/led'
+import { LedBarComponent } from 'components/led/led_bar'
+import { ButtonLayout } from 'lib/models'
 import { CtrlSection, CtrlSectionMeta, CtrlButton, CtrlRotary, CtrlGyroAxis } from 'lib/ctrl'
 import { ThumbstickMode, GyroMode } from 'lib/ctrl'
 import { sectionIsGyroAxis, sectionIsHome } from 'lib/ctrl'
@@ -22,6 +24,7 @@ import { Device } from 'lib/device'
     ButtonComponent,
     SectionComponent,
     LedComponent,
+    LedBarComponent,
   ],
   templateUrl: './profile.html',
   styleUrls: ['./profile.sass']
@@ -134,10 +137,33 @@ export class ProfileComponent {
     return false
   }
 
-  getMapping(section: CtrlButton | CtrlRotary | CtrlGyroAxis) {
-    const pos = position.filter((x) => x.section==section.sectionIndex)[0]
-    let style = {'grid-column': pos.column, 'grid-row': pos.row}
-    let cls = 'cls' in pos ? <string>pos.cls : ''
+  getModel() {
+    return this.device!.getModel()
+  }
+
+  getTemplateImage() {
+    const image = 'url("/assets/profile_template.png")'
+    const overlay = this.getModel().profileTemplate
+    return overlay ? `url("${overlay}"), ${image}` : image
+  }
+
+  getLedStyle() {
+    const ledBar = this.getModel().ledBar
+    if (ledBar) return rectStyle(ledBar.rect)
+    return {'grid-area': '6 / 8 / 8 / 11'}
+  }
+
+  // `layout` is given for model specific sections, whose section index may be
+  // used by an Alpakka section.
+  getMapping(section: CtrlButton | CtrlRotary | CtrlGyroAxis, layout?: ButtonLayout) {
+    let pos = layout || this.getModel().layoutOverrides[section.sectionIndex]
+    if (!pos) pos = position.filter((x) => x.section==section.sectionIndex)[0]
+    let style: {[key: string]: string | number} = {'grid-column': pos.column!, 'grid-row': pos.row!}
+    if (pos.rect) style = rectStyle(pos.rect)
+    let cls = pos.cls || ''
+    const tag = pos.tag || ''
+    // Text tags replace the icon area at the left of the cell.
+    if (tag) cls += ' tagged'
     let analog = false
     if (this.sectionCouldBeAnalog(section)) analog = true
     if (section.sectionIndex == this.selected?.sectionIndex) cls += ' selected'
@@ -146,6 +172,7 @@ export class ProfileComponent {
       cls,
       style,
       analog,
+      tag,
       click: () => this.setSelected(section),
     }
   }
@@ -156,8 +183,14 @@ export class ProfileComponent {
     const settingsLStick = profile.settingsLStick
     const settingsRStick = profile.settingsRStick
     const gyro = profile.settingsGyro
-    const rotaryUp = this.getMapping(profile.rotaryUp)
-    const rotaryDown = this.getMapping(profile.rotaryDown)
+    const model = this.getModel()
+    const extra = []
+    if (model.hasRotary) {
+      extra.push(this.getMapping(profile.rotaryUp), this.getMapping(profile.rotaryDown))
+    }
+    for (const button of model.extraButtons) {
+      extra.push(this.getMapping(profile.getExtraButton(button.section), button.layout))
+    }
     const home = this.getMapping(profile.home)
     const modeHas4DirOrMore = (mode: ThumbstickMode) => {
       return (
@@ -232,7 +265,7 @@ export class ProfileComponent {
         this.getMapping(profile.gyroZ),
       ]
     }
-    return [...buttons, ...gyroAxis, rotaryUp, rotaryDown, home]
+    return [...buttons, ...gyroAxis, ...extra, home]
   }
 
   // Required so change detection is working better is scenarios where the
@@ -246,7 +279,27 @@ export class ProfileComponent {
   }
 }
 
-const position = [
+interface Layout extends ButtonLayout {
+  section: number
+}
+
+// Size of profile_template.png, used by `rect` layouts.
+const TEMPLATE_WIDTH = 3160
+const TEMPLATE_HEIGHT = 2600
+
+// Absolute position in template pixels, for cells off the grid lines.
+function rectStyle(rect: [number, number, number, number]) {
+  const [x, y, w, h] = rect
+  return {
+    position: 'absolute',
+    left: `${x / TEMPLATE_WIDTH * 100}%`,
+    top: `${y / TEMPLATE_HEIGHT * 100}%`,
+    width: `${w / TEMPLATE_WIDTH * 100}%`,
+    height: `${h / TEMPLATE_HEIGHT * 100}%`,
+  }
+}
+
+const position: Layout[] = [
   {section: 0,                             column: 0,       row: 0 },
   {section: SectionIndex.L2,               column: 1,       row: 1,     cls:'overflow' },
   {section: SectionIndex.L1,               column: 1,       row: 2,     cls:'overflow' },

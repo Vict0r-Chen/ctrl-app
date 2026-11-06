@@ -5,6 +5,8 @@ import { Component } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { RouterLink, RouterLinkActive, Router, NavigationEnd} from '@angular/router'
 import { LedComponent, LED, getProfileLed } from 'components/led/led'
+import { LedBarComponent } from 'components/led/led_bar'
+import { ALPAKKA_V1 } from 'lib/models'
 import { WebusbService } from 'services/webusb'
 import { VERSION, COMMIT } from 'lib/version'
 
@@ -18,6 +20,7 @@ import { VERSION, COMMIT } from 'lib/version'
     RouterLink,
     RouterLinkActive,
     LedComponent,
+    LedBarComponent,
   ]
 })
 export class SidebarComponent {
@@ -50,6 +53,11 @@ export class SidebarComponent {
 
   isHelp() {
     return this.route.startsWith('/help')
+  }
+
+  getModel() {
+    if (!this.webusb.isController()) return ALPAKKA_V1
+    return this.webusb.selectedDevice?.getModel() || ALPAKKA_V1
   }
 
   getProfileName(index: number) {

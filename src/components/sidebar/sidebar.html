@@ -47,57 +47,25 @@ Copyright (C) 2023, Input Labs Oy.
 </div>
 
 <div *ngIf='this.isProfiles()'>
-    <a routerLink='profiles/0' routerLinkActive='active'>
-        <app-led [colorOff]='ledColorOff' [dotsize]='16' [on]='getProfileLed(0)'/>
-        <div>{{getProfileName(0)}}</div>
-    </a>
-    <a routerLink='profiles/1' routerLinkActive='active'>
-        <app-led [colorOff]='ledColorOff' [dotsize]='16' [on]='getProfileLed(1)'/>
-        <div>{{getProfileName(1)}}</div>
-    </a>
-    <a routerLink='profiles/5' routerLinkActive='active'>
-        <app-led [colorOff]='ledColorOff' [dotsize]='16' [on]='getProfileLed(5)'/>
-        <div>{{getProfileName(5)}}</div>
-    </a>
-    <a routerLink='profiles/2' routerLinkActive='active'>
-        <app-led [colorOff]='ledColorOff' [dotsize]='16' [on]='getProfileLed(2)'/>
-        <div>{{getProfileName(2)}}</div>
-    </a>
-    <a routerLink='profiles/6' routerLinkActive='active'>
-        <app-led [colorOff]='ledColorOff' [dotsize]='16' [on]='getProfileLed(6)'/>
-        <div>{{getProfileName(6)}}</div>
-    </a>
-    <a routerLink='profiles/3' routerLinkActive='active'>
-        <app-led [colorOff]='ledColorOff' [dotsize]='16' [on]='getProfileLed(3)'/>
-        <div>{{getProfileName(3)}}</div>
-    </a>
-    <a routerLink='profiles/7' routerLinkActive='active'>
-        <app-led [colorOff]='ledColorOff' [dotsize]='16' [on]='getProfileLed(7)'/>
-        <div>{{getProfileName(7)}}</div>
-    </a>
-    <a routerLink='profiles/4' routerLinkActive='active'>
-        <app-led [colorOff]='ledColorOff' [dotsize]='16' [on]='getProfileLed(4)'/>
-        <div>{{getProfileName(4)}}</div>
-    </a>
-    <a routerLink='profiles/8' routerLinkActive='active'>
-        <app-led [colorOff]='ledColorOff' [dotsize]='16' [on]='getProfileLed(8)'/>
-        <div>{{getProfileName(8)}}</div>
-    </a>
-    <a routerLink='profiles/9' routerLinkActive='active'>
-        <app-led [colorOff]='ledColorOff' [dotsize]='16' [on]='getProfileLed(9)'/>
-        <div>{{getProfileName(9)}}</div>
-    </a>
-    <a routerLink='profiles/10' routerLinkActive='active'>
-        <app-led [colorOff]='ledColorOff' [dotsize]='16' [on]='getProfileLed(10)'/>
-        <div>{{getProfileName(10)}}</div>
-    </a>
-    <a routerLink='profiles/11' routerLinkActive='active'>
-        <app-led [colorOff]='ledColorOff' [dotsize]='16' [on]='getProfileLed(11)'/>
-        <div>{{getProfileName(11)}}</div>
-    </a>
-    <a routerLink='profiles/12' routerLinkActive='active'>
-        <app-led [colorOff]='ledColorOff' [dotsize]='16' [on]='getProfileLed(12)'/>
-        <div>{{getProfileName(12)}}</div>
+    <a
+        *ngFor='let index of getModel().profileOrder'
+        [routerLink]="'profiles/' + index"
+        routerLinkActive='active'
+        >
+        <app-led
+            *ngIf='!getModel().ledBar'
+            [colorOff]='ledColorOff'
+            [dotsize]='16'
+            [on]='getProfileLed(index)'
+        />
+        <app-led-bar
+            *ngIf='getModel().ledBar as ledBar'
+            [colorOff]='ledColorOff'
+            [dotsize]='14'
+            [bar]='ledBar'
+            [pattern]='ledBar.pattern(index)'
+        />
+        <div>{{getProfileName(index)}}</div>
     </a>
 </div>
 

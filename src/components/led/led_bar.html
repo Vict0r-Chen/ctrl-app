@@ -1,0 +1,14 @@
+<!--
+SPDX-License-Identifier: GPL-2.0-only
+Copyright (C) 2026, GameSir.
+-->
+
+<div class='wrap'>
+    <div
+        *ngFor='let position of bar.positions; let i = index'
+        class='dot'
+        [ngClass]='getClass(i)'
+        [ngStyle]='getStyle(i)'
+        >
+    </div>
+</div>

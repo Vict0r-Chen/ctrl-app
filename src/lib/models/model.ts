@@ -22,6 +22,19 @@ export interface ExtraButton {
   layout: ButtonLayout
 }
 
+export interface LedBarPattern {
+  mask: number  // LED groups that are lit.
+  breathe: boolean
+}
+
+// Profile LEDs laid out in a horizontal bar, instead of the Alpakka diamond.
+export interface LedBar {
+  positions: number[]  // Horizontal position of each LED (%).
+  groups: number[]     // Pattern bit that drives each LED.
+  rect: [number, number, number, number]  // Position in the profile page, template pixels.
+  pattern: (profileIndex: number) => LedBarPattern
+}
+
 export interface ModelDefinition {
   name: string
   // Ctrl protocol device id (byte 1), for models identified by it.
@@ -29,4 +42,12 @@ export interface ModelDefinition {
   // Scroll wheel (ROTARY_UP / ROTARY_DOWN sections).
   hasRotary: boolean
   extraButtons: ExtraButton[]
+  // Different position (or tag) of Alpakka sections in the profile page.
+  layoutOverrides: {[section: number]: ButtonLayout}
+  // Image drawn on top of the Alpakka profile template.
+  profileTemplate?: string
+  // Undefined for the Alpakka diamond LEDs.
+  ledBar?: LedBar
+  // Profiles order in the sidebar, profiles with similar LED patterns together.
+  profileOrder: number[]
 }
