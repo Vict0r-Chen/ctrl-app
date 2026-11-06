@@ -1,0 +1,123 @@
+<!--
+SPDX-License-Identifier: GPL-2.0-only
+Copyright (C) 2026, GameSir.
+-->
+
+<div class='lighting' *ngIf='lighting as light'>
+    <h2>Lighting</h2>
+    <div class='note'>Shared by all profiles.</div>
+
+    <div class='preview'>
+        <div class='item'>
+            <div class='strip' [style.background]='getStripBackground()'></div>
+            <div class='caption'>Light strip</div>
+        </div>
+        <div class='item'>
+            <div class='home' [style.background]='getHomeBackground()'></div>
+            <div class='caption'>Home button</div>
+        </div>
+    </div>
+
+    <h3>Effect</h3>
+    <div class='modes'>
+        <div
+            *ngFor='let info of modes'
+            class='mode'
+            [ngClass]="info.mode == light.mode ? 'selected' : ''"
+            (click)='setMode(info.mode)'
+            >
+            {{info.name}}
+        </div>
+    </div>
+
+    <div class='settings'>
+        <ng-container *ngIf='getModeInfo().color'>
+            <div class='setting'>
+                <div class='name'>Color</div>
+                <input
+                    type='range' min='0' max='360'
+                    [value]='light.color.h'
+                    [style.background]='getHueTrack()'
+                    (input)='setColor(light.color, "h", asNumber($event), ConfigIndex.LIGHT_COLOR)'
+                />
+                <div class='value'>{{light.color.h}}°</div>
+            </div>
+            <div class='setting'>
+                <div class='name'>Saturation</div>
+                <input
+                    type='range' min='0' max='100'
+                    [value]='light.color.s'
+                    [style.background]='getSaturationTrack(light.color)'
+                    (input)='setColor(light.color, "s", asNumber($event), ConfigIndex.LIGHT_COLOR)'
+                />
+                <div class='value'>{{light.color.s}}%</div>
+            </div>
+        </ng-container>
+        <div class='setting' *ngIf='getModeInfo().brightness'>
+            <div class='name'>Brightness</div>
+            <input
+                type='range' min='0' max='100'
+                [value]='getBrightness()'
+                (input)='setBrightness(asNumber($event))'
+            />
+            <div class='value'>{{getBrightness()}}%</div>
+        </div>
+        <div class='setting' *ngIf='getModeInfo().speed'>
+            <div class='name'>Speed</div>
+            <input
+                type='range' min='1' max='100'
+                [value]='getSpeed()'
+                (input)='setSpeed(asNumber($event))'
+            />
+            <div class='value'>{{getSpeed()}}%</div>
+        </div>
+        <div class='setting' *ngIf='getModeInfo().hueOffset'>
+            <div class='name'>Color spread</div>
+            <input
+                type='range' min='1' max='100'
+                [value]='getHueOffset()'
+                (input)='setHueOffset(asNumber($event))'
+            />
+            <div class='value'>{{getHueOffset()}}%</div>
+        </div>
+    </div>
+
+    <h3>Home button</h3>
+    <div class='settings'>
+        <div class='setting'>
+            <div class='name'>Color</div>
+            <input
+                type='range' min='0' max='360'
+                [value]='light.home.h'
+                [style.background]='getHueTrack()'
+                (input)='setColor(light.home, "h", asNumber($event), ConfigIndex.LIGHT_HOME_COLOR)'
+            />
+            <div class='value'>{{light.home.h}}°</div>
+        </div>
+        <div class='setting'>
+            <div class='name'>Saturation</div>
+            <input
+                type='range' min='0' max='100'
+                [value]='light.home.s'
+                [style.background]='getSaturationTrack(light.home)'
+                (input)='setColor(light.home, "s", asNumber($event), ConfigIndex.LIGHT_HOME_COLOR)'
+            />
+            <div class='value'>{{light.home.s}}%</div>
+        </div>
+        <div class='setting'>
+            <div class='name'>Brightness</div>
+            <input
+                type='range' min='0' max='100'
+                [value]='light.home.v'
+                [style.background]='getValueTrack(light.home)'
+                (input)='setColor(light.home, "v", asNumber($event), ConfigIndex.LIGHT_HOME_COLOR)'
+            />
+            <div class='value'>{{light.home.v}}%</div>
+        </div>
+    </div>
+</div>
+
+<div class='lighting loading' *ngIf='!lighting'>
+    <h2>Lighting</h2>
+    <div class='note'>Reading from the controller…</div>
+</div>

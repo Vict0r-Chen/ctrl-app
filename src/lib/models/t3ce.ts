@@ -68,4 +68,6 @@ export const T3CE: ModelDefinition = {
   profileOrder: [0, 1, 7, 2, 8, 3, 9, 4, 10, 5, 11, 6, 12],
   // 4000 and 8000 Hz use USB high speed.
   pollingRates: [250, 1000, 4000, 8000],
+  // V shaped strip and Home button, shared by all profiles.
+  hasLighting: true,
 }

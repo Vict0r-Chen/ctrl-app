@@ -64,6 +64,10 @@ export class SidebarComponent {
     return this.webusb.isController() && this.getModel().pollingRates.length > 0
   }
 
+  hasLighting() {
+    return this.webusb.isController() && this.getModel().hasLighting
+  }
+
   getProfileName(index: number) {
     if (!this.webusb.isController()) return ''
     let profiles = this.webusb.getProfiles()

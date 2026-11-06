@@ -44,6 +44,11 @@ export enum ConfigIndex {
   THUMBSTICK_SMOOTH_SAMPLES,
   // Same as GLOBAL_POLLING_RATE in protocol v2, preset = rate in steps of 125 Hz.
   POLLING_RATE,
+  // Global lighting, 20 bytes in GameSir lighting format split in 4 configs.
+  LIGHT_MODE,        // Preset = mode, values = brightness per mode.
+  LIGHT_SPEED,       // Preset + values = speed per mode, then hue offsets.
+  LIGHT_COLOR,       // V strip color: preset = hue high byte, values = hue low, sat, val.
+  LIGHT_HOME_COLOR,  // Home button color, same format as LIGHT_COLOR.
 }
 
 export enum SectionIndex {

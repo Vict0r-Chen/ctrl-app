@@ -52,4 +52,6 @@ export interface ModelDefinition {
   profileOrder: number[]
   // Supported polling rates in Hz, empty if not configurable.
   pollingRates: number[]
+  // Global lighting settings (CONFIG LIGHT_*).
+  hasLighting: boolean
 }
