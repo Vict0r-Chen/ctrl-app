@@ -50,4 +50,6 @@ export interface ModelDefinition {
   ledBar?: LedBar
   // Profiles order in the sidebar, profiles with similar LED patterns together.
   profileOrder: number[]
+  // Supported polling rates in Hz, empty if not configurable.
+  pollingRates: number[]
 }

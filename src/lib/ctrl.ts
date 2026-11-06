@@ -42,6 +42,8 @@ export enum ConfigIndex {
   TOUCH_INVERT_POLARITY,
   GYRO_USER_OFFSET,
   THUMBSTICK_SMOOTH_SAMPLES,
+  // Same as GLOBAL_POLLING_RATE in protocol v2, preset = rate in steps of 125 Hz.
+  POLLING_RATE,
 }
 
 export enum SectionIndex {

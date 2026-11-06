@@ -60,6 +60,10 @@ export class SidebarComponent {
     return this.webusb.selectedDevice?.getModel() || ALPAKKA_V1
   }
 
+  hasPollingRate() {
+    return this.webusb.isController() && this.getModel().pollingRates.length > 0
+  }
+
   getProfileName(index: number) {
     if (!this.webusb.isController()) return ''
     let profiles = this.webusb.getProfiles()

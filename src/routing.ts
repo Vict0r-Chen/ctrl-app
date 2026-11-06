@@ -17,6 +17,7 @@ export const routes: Routes = [
   {path: '', component: LogsComponent},
   {path: 'settings/protocol', component: TuneComponent, data: {mode:'protocol'}},
   {path: 'settings/deadzone', component: TuneComponent, data: {mode:'deadzone'}},
+  {path: 'settings/polling_rate', component: TuneComponent, data: {mode:'polling_rate'}},
   {path: 'settings/touch_sens', component: TuneComponent, data: {mode:'touch_sens'}},
   {path: 'settings/mouse_sens', component: TuneComponent, data: {mode:'mouse_sens'}},
   {path: 'settings/advanced', component: SettingsComponent},

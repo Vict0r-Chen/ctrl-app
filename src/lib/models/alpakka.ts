@@ -9,6 +9,7 @@ const ALPAKKA: ModelDefinition = {
   extraButtons: [],
   layoutOverrides: {},
   profileOrder: [0, 1, 5, 2, 6, 3, 7, 4, 8, 9, 10, 11, 12],
+  pollingRates: [],
 }
 
 export const ALPAKKA_V0: ModelDefinition = {...ALPAKKA, name: 'Alpakka v0'}

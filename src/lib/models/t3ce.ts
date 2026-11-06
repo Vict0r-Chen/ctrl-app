@@ -66,4 +66,6 @@ export const T3CE: ModelDefinition = {
     pattern: getProfileLed,
   },
   profileOrder: [0, 1, 7, 2, 8, 3, 9, 4, 10, 5, 11, 6, 12],
+  // 4000 and 8000 Hz use USB high speed.
+  pollingRates: [250, 1000, 4000, 8000],
 }

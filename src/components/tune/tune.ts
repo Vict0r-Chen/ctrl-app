@@ -9,6 +9,7 @@ import { InputNumberComponent } from 'components/input_number/input_number'
 import { WebusbService } from 'services/webusb'
 import { ConfigIndex } from 'lib/ctrl'
 import { Device } from 'lib/device'
+import { ModelDefinition } from 'lib/models'
 
 interface Modes  {
   [key: string]: Mode
@@ -26,6 +27,13 @@ interface Mode {
   displayReversed: boolean,
   configIndex: ConfigIndex,
   presets: Preset[]
+  isSupported?: (model: ModelDefinition) => boolean  // Only for some models.
+  getPresets?: (model: ModelDefinition) => Preset[]  // Presets depending on the model.
+  fixedOnly?: boolean    // Presets have no editable values.
+  confirmTitle?: string  // Confirmation before changing the preset.
+  confirm?: string
+  // Only confirm some changes (eg. polling rate: only when the USB speed changes).
+  confirmIf?: (from: number | undefined, to: number) => boolean
 }
 
 interface Preset {
@@ -35,8 +43,8 @@ interface Preset {
   value?: number,
   fixed?: string,
   invalid?: boolean,
-  leds: number,
-  blink: number,
+  leds?: number,   // Alpakka LED animation, not shown when undefined.
+  blink?: number,
   readonly?: boolean,
   hidden?: boolean,
 }
@@ -76,10 +84,16 @@ export class TuneComponent {
     this.device = this.webusb.selectedDevice
     // Avoid tune options not in dongle.
     if (this.webusb.isDongle()) {
-      if (['protocol', 'mouse_sens', 'touch_sens', 'deadzone'].includes(this.mode.url)) {
+      if (['protocol', 'mouse_sens', 'touch_sens', 'deadzone', 'polling_rate'].includes(this.mode.url)) {
         this.router.navigate(['/'])
       }
     }
+    const model = this.device.getModel()
+    if (this.mode.isSupported && !this.mode.isSupported(model)) {
+      this.router.navigate(['/'])
+      return
+    }
+    if (this.mode.getPresets) this.mode = {...this.mode, presets: this.mode.getPresets(model)}
     this.init()
   }
 
@@ -99,7 +113,7 @@ export class TuneComponent {
     // console.log(`getPreset ${ConfigIndex[this.mode.configIndex]}`)
     const tunes = this.webusb.selectedDevice!.tunes
     const presetWithValues = await tunes.getPreset(this.mode.configIndex)
-    if (this.mode.url != 'protocol') {
+    if (!this.mode.fixedOnly) {
       for(let [index, preset] of  this.mode.presets.entries()) {
         preset.value = presetWithValues.values[index]
       }
@@ -107,7 +121,8 @@ export class TuneComponent {
   }
 
   setPresetConfirm(preset: Preset) {
-    if (this.mode.configIndex == ConfigIndex.PROTOCOL) {
+    const from = this.getActive()?.index
+    if (this.mode.confirm && (!this.mode.confirmIf || this.mode.confirmIf(from, preset.index))) {
       this.dialogProtocolConfirmFunc = () => this.setPreset(preset)
       this.showDialogProtocol()
     }
@@ -155,11 +170,33 @@ export class TuneComponent {
   }
 }
 
+// Polling rate (GLOBAL_POLLING_RATE in protocol v2), preset is the rate in
+// steps of 125 Hz. Rates above 1000 Hz use USB high speed.
+const POLLING_RATE_STEP = 125
+const isHighSpeed = (presetIndex: number) => presetIndex * POLLING_RATE_STEP > 1000
+
+function getPollingRatePresets(model: ModelDefinition): Preset[] {
+  return model.pollingRates.map((rate) => {
+    const index = rate / POLLING_RATE_STEP
+    const interval = 1000000 / rate  // Microseconds.
+    return {
+      index,
+      name: `${rate} Hz`,
+      desc: isHighSpeed(index) ? 'High speed' : 'Full speed',
+      fixed: interval >= 1000 ? `${interval / 1000} ms` : `${interval} µs`,
+      readonly: true,
+    }
+  })
+}
+
 const modes: Modes = {
   protocol: {
     configIndex: ConfigIndex.PROTOCOL,
     url: 'protocol',
     title: 'Communication protocol',
+    fixedOnly: true,
+    confirmTitle: 'Protocol change',
+    confirm: 'The device will restart using a different protocol, you may have to pair the device again.',
     unit: '',
     min: 0,
     max: 0,
@@ -170,6 +207,24 @@ const modes: Modes = {
       {index: 1, name: 'Linux',   desc:'and Steam Deck',  fixed:'XPad',   leds:0b0001, blink:0b0100, readonly:true},
       {index: 2, name: 'Generic', desc:'aka DirectInput', fixed:'HID',    leds:0b0001, blink:0b0010, readonly:true},
     ]
+  },
+  polling_rate: {
+    configIndex: ConfigIndex.POLLING_RATE,
+    url: 'polling_rate',
+    title: 'Polling rate',
+    unit: '',
+    min: 0,
+    max: 0,
+    step: 0,
+    displayReversed: false,
+    isSupported: (model) => model.pollingRates.length > 0,
+    getPresets: getPollingRatePresets,
+    fixedOnly: true,
+    confirmTitle: 'Polling rate change',
+    confirm: 'Switching between USB full speed (up to 1000 Hz) and high speed (above 1000 Hz) makes the controller reconnect (when not holding Home).',
+    // Rates within the same USB speed apply immediately, without reconnecting.
+    confirmIf: (from, to) => from === undefined || isHighSpeed(from) != isHighSpeed(to),
+    presets: []
   },
   touch_sens: {
     configIndex: ConfigIndex.SENS_TOUCH,

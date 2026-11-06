@@ -16,6 +16,10 @@ Copyright (C) 2023, Input Labs Oy.
         <span class='material'>usb</span>
         <div>Protocol</div>
     </a>
+    <a routerLink='settings/polling_rate' routerLinkActive='active' *ngIf='hasPollingRate()'>
+        <span class='material'>speed</span>
+        <div>Polling rate</div>
+    </a>
     <a routerLink='settings/touch_sens' routerLinkActive='active' *ngIf='webusb.isController()'>
         <span class='material'>touch_app</span>
         <div>Touch sensitivity</div>

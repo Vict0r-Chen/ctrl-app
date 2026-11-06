@@ -5,12 +5,12 @@ Copyright (C) 2023, Input Labs Oy.
 
 <div class='tune'>
     <h2>{{mode.title}}</h2>
-    <div class="leds" *ngIf='webusb.isController()'>
+    <div class="leds" *ngIf='webusb.isController() && getActive()?.leds !== undefined'>
         <app-led
             *ngIf='getActive()'
             [dotsize]='9'
-            [on]='getActive()!.leds'
-            [blink]='getActive()!.blink'
+            [on]='getActive()!.leds!'
+            [blink]='getActive()!.blink!'
             title='LED animation when using button shortcuts'
         />
     </div>
@@ -45,9 +45,9 @@ Copyright (C) 2023, Input Labs Oy.
 </div>
 
 <dialog id='dialog-protocol'>
-    <h3>Protocol change</h3>
+    <h3>{{mode.confirmTitle}}</h3>
     <div>
-        The device will restart using a different protocol, you may have to pair the device again.
+        {{mode.confirm}}
     </div>
     <div class='buttons'>
         <button (click)='hideDialogProtocol()' class='flat'>Cancel</button>
