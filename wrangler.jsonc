@@ -1,0 +1,14 @@
+// Cloudflare Workers static assets deployment of the GameSir T3CE build.
+// Build: npx ng build && cp _headers dist/ctrl/   Deploy: npx wrangler deploy
+{
+  "name": "gamesir-ctrl",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": "./dist/ctrl",
+    // Deep links (eg. /settings/mouse_sens) serve index.html, replaces _redirects.
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [
+    {"pattern": "ctrl.gamesir.szhjc-tech.com", "custom_domain": true}
+  ]
+}
