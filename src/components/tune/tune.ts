@@ -236,6 +236,7 @@ const modes: Modes = {
     configIndex: ConfigIndex.SENS_TOUCH,
     url: 'touch_sens',
     title: 'Touch sensitivity',
+    isSupported: (model) => !model.unsupportedConfigs.includes(ConfigIndex.SENS_TOUCH),
     unit: 'μs',
     min: 0,
     max: 25,

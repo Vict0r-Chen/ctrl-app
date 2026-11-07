@@ -24,7 +24,7 @@ Copyright (C) 2023, Input Labs Oy.
         <span class='material'>light_mode</span>
         <div>Lighting</div>
     </a>
-    <a routerLink='settings/touch_sens' routerLinkActive='active' *ngIf='webusb.isController()'>
+    <a routerLink='settings/touch_sens' routerLinkActive='active' *ngIf='hasTouchSens()'>
         <span class='material'>touch_app</span>
         <div>Touch sensitivity</div>
     </a>

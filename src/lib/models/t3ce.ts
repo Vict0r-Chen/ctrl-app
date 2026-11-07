@@ -87,6 +87,11 @@ export const T3CE: ModelDefinition = {
   hasLighting: true,
   // Always powered by USB, no RP2040 bootloader and no wireless.
   unsupportedProcs: [HID.PROC_BOOTSEL, HID.PROC_PAIR, HID.PROC_SLEEP],
-  // Single gyro, and the touch sensors have no polarity setting.
-  unsupportedConfigs: [ConfigIndex.SWAP_GYROS, ConfigIndex.TOUCH_INVERT_POLARITY],
+  // Single gyro, and the touch sensors have no polarity setting. Touch
+  // sensitivity is hidden until the firmware maps its presets to thresholds.
+  unsupportedConfigs: [
+    ConfigIndex.SWAP_GYROS,
+    ConfigIndex.TOUCH_INVERT_POLARITY,
+    ConfigIndex.SENS_TOUCH,
+  ],
 }

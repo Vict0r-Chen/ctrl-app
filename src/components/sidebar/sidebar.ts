@@ -7,6 +7,7 @@ import { RouterLink, RouterLinkActive, Router, NavigationEnd} from '@angular/rou
 import { LedComponent, LED, getProfileLed } from 'components/led/led'
 import { LedBarComponent } from 'components/led/led_bar'
 import { ALPAKKA_V1 } from 'lib/models'
+import { ConfigIndex } from 'lib/ctrl'
 import { WebusbService } from 'services/webusb'
 import { VERSION, COMMIT } from 'lib/version'
 
@@ -66,6 +67,10 @@ export class SidebarComponent {
 
   hasLighting() {
     return this.webusb.isController() && this.getModel().hasLighting
+  }
+
+  hasTouchSens() {
+    return this.webusb.isController() && !this.getModel().unsupportedConfigs.includes(ConfigIndex.SENS_TOUCH)
   }
 
   getProfileName(index: number) {

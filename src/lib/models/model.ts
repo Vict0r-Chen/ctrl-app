@@ -74,6 +74,6 @@ export interface ModelDefinition {
   hasLighting: boolean
   // Procedures not offered in the action picker.
   unsupportedProcs: HID[]
-  // Advanced settings not shown.
+  // Settings not shown (advanced settings, and settings pages like SENS_TOUCH).
   unsupportedConfigs: ConfigIndex[]
 }
