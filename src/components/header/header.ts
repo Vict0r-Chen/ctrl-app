@@ -10,7 +10,6 @@ import { WebusbService } from 'services/webusb'
 import { MINUMUM_FIRMWARE_VERSION } from 'lib/version'
 
 
-const FW_RELEASES_LINK = 'https://github.com/inputlabs/alpakka_firmware/releases'
 const APP_RELEASES_LINK = 'https://github.com/inputlabs/ctrl/releases'
 const FIRMWARE_ACK = 'firmware_ack'
 const PWA_UPDATE_CHECK_FREQ = 1000 * 60 * 5  // 5 Minutes.
@@ -35,8 +34,6 @@ export class HeaderComponent {
   PWAUpdateAvailable = false
   PWATimerSub!: Subscription
   // Template aliases.
-  LATEST_FIRMWARE = MINUMUM_FIRMWARE_VERSION
-  FW_RELEASES_LINK = FW_RELEASES_LINK
   APP_RELEASES_LINK = APP_RELEASES_LINK
 
   constructor(
@@ -112,18 +109,34 @@ export class HeaderComponent {
     return `${version[0]}.${version[1]}.${version[2]}`
   }
 
+  // Minimum firmware of the connected model (versions differ between models).
+  getMinimumFirmware() {
+    return this.webusb.selectedDevice?.getModel().minFirmware ?? MINUMUM_FIRMWARE_VERSION
+  }
+
+  getModel() {
+    return this.webusb.selectedDevice?.getModel()
+  }
+
+  // Acknowledgement is stored per model, so the version of a model does not
+  // hide the warning of another one.
+  firmwareAckKey() {
+    const deviceId = this.getModel()?.deviceId
+    return deviceId === undefined ? FIRMWARE_ACK : `${FIRMWARE_ACK}_${deviceId}`
+  }
+
   firmwareAck() {
-    const fwValue = this.firmwareAsNumber(MINUMUM_FIRMWARE_VERSION).toString()
-    localStorage.setItem(FIRMWARE_ACK, fwValue)
+    const fwValue = this.firmwareAsNumber(this.getMinimumFirmware()).toString()
+    localStorage.setItem(this.firmwareAckKey(), fwValue)
   }
 
   shouldWarningFirmware() {
     // Should display a Forced modal window?.
     if (!this.webusb.isConnectedRaw()) return false
     if (this.webusb.getFirmwareAsString() === '0.0.0') return
-    const minimumVersion = this.firmwareAsNumber(MINUMUM_FIRMWARE_VERSION)
+    const minimumVersion = this.firmwareAsNumber(this.getMinimumFirmware())
     const deviceVersion = this.firmwareAsNumber(this.webusb.getFirmwareVersion())
-    const ackVersion = Number(localStorage.getItem(FIRMWARE_ACK))
+    const ackVersion = Number(localStorage.getItem(this.firmwareAckKey()))
     if (!deviceVersion) return 0
     return (deviceVersion < minimumVersion) && (ackVersion < minimumVersion)
   }
@@ -132,7 +145,7 @@ export class HeaderComponent {
     // Should notify as an icon in the header?.
     if (!this.webusb.isConnectedRaw()) return false
     if (this.webusb.getFirmwareAsString() === '0.0.0') return
-    const minimumVersion = this.firmwareAsNumber(MINUMUM_FIRMWARE_VERSION)
+    const minimumVersion = this.firmwareAsNumber(this.getMinimumFirmware())
     const deviceVersion = this.firmwareAsNumber(this.webusb.getFirmwareVersion())
     return deviceVersion < minimumVersion
   }

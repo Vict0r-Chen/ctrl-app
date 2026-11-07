@@ -6,8 +6,9 @@ import { CommonModule } from '@angular/common'
 import { LedBar, LedBarPattern } from 'lib/models'
 
 // Profile LEDs laid out in a horizontal bar (see ModelDefinition.ledBar).
-// Breathing patterns fade in and out like the controller does, the dots are
-// too small (eg. sidebar) for a static hollow ring to be noticeable.
+// Animated patterns (breathe, double flash, flash) are animated like the
+// controller does, the dots are too small (eg. sidebar) for static markers
+// to be noticeable.
 @Component({
   selector: 'app-led-bar',
   standalone: true,
@@ -17,7 +18,7 @@ import { LedBar, LedBarPattern } from 'lib/models'
 })
 export class LedBarComponent {
   @Input('bar') bar!: LedBar
-  @Input('pattern') pattern: LedBarPattern = {mask: 0, breathe: false}
+  @Input('pattern') pattern: LedBarPattern = {mask: 0}
   @Input('dotsize') dotsize = 12
   @Input('colorOn') colorOn = '#fff'
   @Input('colorOff') colorOff = '#000'
@@ -40,6 +41,6 @@ export class LedBarComponent {
 
   getClass(index: number) {
     if (!this.isOn(index)) return ''
-    return this.pattern.breathe ? 'on breathe' : 'on'
+    return this.pattern.anim ? `on ${this.pattern.anim}` : 'on'
   }
 }

@@ -26,7 +26,13 @@ import {
   CtrlStatusShare,
   CtrlProfileOverwrite,
 } from 'lib/ctrl'
-import { ModelDefinition, ALPAKKA_V0, ALPAKKA_V1, getModelByDeviceId } from 'lib/models'
+import {
+  ModelDefinition,
+  ALPAKKA_V0,
+  ALPAKKA_V1,
+  getModelByDeviceId,
+  getModelByProductName,
+} from 'lib/models'
 
 const ADDR_IN = 3
 const ADDR_OUT = 4
@@ -151,6 +157,9 @@ export class Device {
   }
 
   getName() {
+    // Older T3CE firmware reports the USB product name 'Alpakka'.
+    const model = getModelByDeviceId(this.deviceId)
+    if (model) return model.name
     return this.usbDevice.productName
   }
 
@@ -165,6 +174,7 @@ export class Device {
 
   isController() {
     if (this.usbDevice.productName == 'Alpakka') return true
+    if (getModelByProductName(this.usbDevice.productName)) return true
     return false
   }
 
@@ -173,17 +183,17 @@ export class Device {
   }
 
   isAlpakkaV0() {
-    return this.getName() == 'Alpakka' && this.usbDevice.serialNumber == 'v0'
+    return this.usbDevice.productName == 'Alpakka' && this.usbDevice.serialNumber == 'v0'
   }
 
   isAlpakkaV1() {
-    // Other models in Alpakka mode may report the same name and serial.
+    // Older T3CE firmware reports the same name and serial.
     const isOtherModel = !!getModelByDeviceId(this.deviceId)
-    return this.getName() == 'Alpakka' && this.usbDevice.serialNumber == 'v1' && !isOtherModel
+    return this.usbDevice.productName == 'Alpakka' && this.usbDevice.serialNumber == 'v1' && !isOtherModel
   }
 
   getModel(): ModelDefinition {
-    const model = getModelByDeviceId(this.deviceId)
+    const model = getModelByDeviceId(this.deviceId) ?? getModelByProductName(this.usbDevice.productName)
     if (model) return model
     if (this.isAlpakkaV0()) return ALPAKKA_V0
     return ALPAKKA_V1

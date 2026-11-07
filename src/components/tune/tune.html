@@ -7,10 +7,17 @@ Copyright (C) 2023, Input Labs Oy.
     <h2>{{mode.title}}</h2>
     <div class="leds" *ngIf='webusb.isController() && getActive()?.leds !== undefined'>
         <app-led
-            *ngIf='getActive()'
+            *ngIf='!getModel()?.ledBar'
             [dotsize]='9'
-            [on]='getActive()!.leds!'
-            [blink]='getActive()!.blink!'
+            [on]='getActive()?.leds ?? 0'
+            [blink]='getActive()?.blink ?? 0'
+            title='LED animation when using button shortcuts'
+        />
+        <app-led-bar
+            *ngIf='getModel()?.ledBar as ledBar'
+            [dotsize]='14'
+            [bar]='ledBar'
+            [pattern]='ledBar.tunePattern(getActive()?.index ?? -1)'
             title='LED animation when using button shortcuts'
         />
     </div>

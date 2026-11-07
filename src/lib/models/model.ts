@@ -25,9 +25,14 @@ export interface ExtraButton {
   layout: ButtonLayout
 }
 
+// Animation of the lit LEDs, steady when undefined.
+// breathe: 2 s fade in and out. double: two short flashes every 1.2 s.
+// flash: 4 Hz blinking.
+export type LedBarAnimation = 'breathe' | 'double' | 'flash'
+
 export interface LedBarPattern {
   mask: number  // LED groups that are lit.
-  breathe: boolean
+  anim?: LedBarAnimation
 }
 
 // Profile LEDs laid out in a horizontal bar, instead of the Alpakka diamond.
@@ -36,12 +41,22 @@ export interface LedBar {
   groups: number[]     // Pattern bit that drives each LED.
   rect: [number, number, number, number]  // Position in the profile page, template pixels.
   pattern: (profileIndex: number) => LedBarPattern
+  // LEDs while adjusting a setting on the controller (protocol, sensitivity,
+  // deadzone), by preset index.
+  tunePattern: (presetIndex: number) => LedBarPattern
 }
 
 export interface ModelDefinition {
   name: string
+  // Older firmware shows the "Firmware update required" dialog.
+  minFirmware: number[]
+  // Where to get the firmware, or a note when there is no link.
+  firmwareLink?: string
+  firmwareNote?: string
   // Ctrl protocol device id (byte 1), for models identified by it.
   deviceId?: number
+  // USB product name, for controllers that do not report 'Alpakka'.
+  usbProductName?: string
   // Scroll wheel (ROTARY_UP / ROTARY_DOWN sections).
   hasRotary: boolean
   extraButtons: ExtraButton[]

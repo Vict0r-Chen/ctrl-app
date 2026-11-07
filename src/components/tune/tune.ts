@@ -5,6 +5,7 @@ import { Component } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { Router, ActivatedRoute } from '@angular/router'
 import { LedComponent } from 'components/led/led'
+import { LedBarComponent } from 'components/led/led_bar'
 import { InputNumberComponent } from 'components/input_number/input_number'
 import { WebusbService } from 'services/webusb'
 import { ConfigIndex } from 'lib/ctrl'
@@ -55,6 +56,7 @@ interface Preset {
   imports: [
     CommonModule,
     LedComponent,
+    LedBarComponent,
     InputNumberComponent,
   ],
   templateUrl: './tune.html',
@@ -149,6 +151,10 @@ export class TuneComponent {
     if (preset === undefined) return undefined
     const presetIndex = preset!.presetIndex
     return this.mode.presets.filter((preset) => preset.index === presetIndex).pop() as Preset
+  }
+
+  getModel() {
+    return this.device?.getModel()
   }
 
   isActive(preset: Preset) {

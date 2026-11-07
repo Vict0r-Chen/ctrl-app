@@ -14,3 +14,9 @@ const MODELS_BY_DEVICE_ID: ModelDefinition[] = [T3CE]
 export function getModelByDeviceId(deviceId: number): ModelDefinition | undefined {
   return MODELS_BY_DEVICE_ID.find((model) => model.deviceId == deviceId)
 }
+
+// Known before the first message, so it can tell controllers from dongles.
+export function getModelByProductName(productName?: string): ModelDefinition | undefined {
+  if (!productName) return undefined
+  return MODELS_BY_DEVICE_ID.find((model) => model.usbProductName == productName)
+}

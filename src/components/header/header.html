@@ -74,8 +74,9 @@ Copyright (C) 2023, Input Labs Oy.
         <br/>
         Current {{webusb.selectedDevice!.getConnectorName()}}
         firmware: <span class='em'>{{firmwareAsString(webusb.getFirmwareVersion())}}</span><br/>
-        Minimum recommended firmware: <span class='em'>{{firmwareAsString(LATEST_FIRMWARE)}}+</span><br/>
-        <a [href]='FW_RELEASES_LINK' target='_blank'>Check latest firmware releases</a>
+        Minimum recommended firmware: <span class='em'>{{firmwareAsString(getMinimumFirmware())}}+</span><br/>
+        <a *ngIf='getModel()?.firmwareLink as link' [href]='link' target='_blank'>Check latest firmware releases</a>
+        <span *ngIf='!getModel()?.firmwareLink'>{{getModel()?.firmwareNote}}</span>
     </div>
     <div class='buttons'>
         <button (click)='hideDialog() && firmwareAck()'>Got it!</button>

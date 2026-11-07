@@ -26,9 +26,31 @@
             opacity: 1
         &.breathe::after
             animation: breathe 2s ease-in-out infinite
+        // Same timing as the firmware: on 120 ms, off 120 ms, on 120 ms, off 840 ms.
+        &.double::after
+            animation: double 1.2s step-end infinite
+        // 4 Hz: on 125 ms, off 125 ms.
+        &.flash::after
+            animation: flash 0.25s step-end infinite
 
 @keyframes breathe
     0%, 100%
         opacity: 0
     50%
         opacity: 1
+
+@keyframes double
+    0%
+        opacity: 1
+    10%
+        opacity: 0
+    20%
+        opacity: 1
+    30%, 100%
+        opacity: 0
+
+@keyframes flash
+    0%
+        opacity: 1
+    50%, 100%
+        opacity: 0

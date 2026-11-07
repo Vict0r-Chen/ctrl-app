@@ -110,6 +110,10 @@ export class WebusbService {
     const filters = [
       {vendorId:0x0170},
       {vendorId:0x045E, productId:0x028E},
+      // GameSir T3CE in Alpakka mode (Generic / XInput).
+      // Matched by product id too: other GameSir devices share the vendor id.
+      {vendorId:0x3537, productId:0xAC80},
+      {vendorId:0x3537, productId:0xAA80},
     ]
     let usbDevice = await navigator.usb.requestDevice({filters});
     let usbDevices = this.devices.map((device) => device.usbDevice)

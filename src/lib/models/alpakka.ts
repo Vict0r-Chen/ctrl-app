@@ -2,9 +2,12 @@
 // Copyright (C) 2026, GameSir.
 
 import { ModelDefinition } from 'lib/models/model'
+import { MINUMUM_FIRMWARE_VERSION } from 'lib/version'
 
 const ALPAKKA: ModelDefinition = {
   name: 'Alpakka',
+  minFirmware: MINUMUM_FIRMWARE_VERSION,
+  firmwareLink: 'https://github.com/inputlabs/alpakka_firmware/releases',
   hasRotary: true,
   extraButtons: [],
   layoutOverrides: {},
