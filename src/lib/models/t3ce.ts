@@ -43,6 +43,10 @@ function getTuneLed(presetIndex: number): LedBarPattern {
 export const T3CE: ModelDefinition = {
   name: 'GameSir-Tarantula 8K',
   deviceId: 4,
+  usbIds: [
+    {vendorId: 0x3537, productId: 0xAC80},
+    {vendorId: 0x3537, productId: 0xAA80},
+  ],
   usbProductName: 'GameSir-Tarantula 8K',
   // Reported version is the GameSir firmware version (V9.01 = 9.0.1).
   minFirmware: [9, 0, 1],

@@ -49,6 +49,8 @@ export enum ConfigIndex {
   LIGHT_SPEED,       // Preset + values = speed per mode, then hue offsets.
   LIGHT_COLOR,       // V strip color: preset = hue high byte, values = hue low, sat, val.
   LIGHT_HOME_COLOR,  // Home button color, same format as LIGHT_COLOR.
+  // Independent ABXY touch sensitivity (1-100, CH1) on T3 Ultra.
+  SENS_TOUCH_ABXY,
 }
 
 export enum SectionIndex {

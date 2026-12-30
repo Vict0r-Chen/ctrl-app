@@ -108,7 +108,10 @@ export class SectionComponent {
   }
 
   getSectionTitle() {
-    const button = this.getModel().extraButtons.find((x) => x.section == this.section.sectionIndex)
+    const model = this.getModel()
+    const customTitle = model.sectionTitles?.[this.section.sectionIndex]
+    if (customTitle) return customTitle
+    const button = model.extraButtons.find((x) => x.section == this.section.sectionIndex)
     if (button) return button.title
     return sectionTitles[this.section.sectionIndex]
   }
@@ -126,6 +129,10 @@ export class SectionComponent {
   getPins() {
     if (this.webusb.selectedDevice!.isAlpakkaV0()) return PinV0
     else return PinV1
+  }
+
+  getGyroEngagePins() {
+    return this.getModel().gyroEngagePins
   }
 
   async fetchGlobalDeadzone() {

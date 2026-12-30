@@ -5,50 +5,144 @@ Copyright (C) 2023, Input Labs Oy.
 
 <div class='tune'>
     <h2>{{mode.title}}</h2>
-    <div class="leds" *ngIf='webusb.isController() && getActive()?.leds !== undefined'>
-        <app-led
-            *ngIf='!getModel()?.ledBar'
-            [dotsize]='9'
-            [on]='getActive()?.leds ?? 0'
-            [blink]='getActive()?.blink ?? 0'
-            title='LED animation when using button shortcuts'
-        />
-        <app-led-bar
-            *ngIf='getModel()?.ledBar as ledBar'
-            [dotsize]='14'
-            [bar]='ledBar'
-            [pattern]='ledBar.tunePattern(getActive()?.index ?? -1)'
-            title='LED animation when using button shortcuts'
-        />
-    </div>
-    <div class='presets'>
-        <div
-            class='preset'
-            *ngFor='let preset of getPresets()'
-            >
-            <div class='button' [ngClass]='isActive(preset)' (click)='setPresetConfirm(preset)'>
-                <div class='name'>{{preset.name}}</div>
-                <div class='desc'>{{preset.desc}}</div>
-            </div>
-            <input
-                *ngIf='preset.readonly'
-                type='text'
-                class='fixedvalue readonly'
-                [value]=preset.fixed
+
+    <!-- Single-channel tune layout -->
+    <ng-container *ngIf='!hasChannels()'>
+        <div class="leds" *ngIf='webusb.isController() && getActive()?.leds !== undefined'>
+            <app-led
+                *ngIf='!getModel()?.ledBar'
+                [dotsize]='9'
+                [on]='getActive()?.leds ?? 0'
+                [blink]='getActive()?.blink ?? 0'
+                title='LED animation when using button shortcuts'
             />
-            <app-input-number
-                *ngIf='!preset.readonly && !preset.hidden'
-                [value]=$any(preset.value)
-                (update)='setValue(preset, $event)'
-                [unit]=mode.unit
-                [min]='mode.min'
-                [max]='mode.max'
-                [step]='mode.step'
-                [decimals]='mode.decimals || 0'
-                [factor]='mode.factor || 1'
+            <app-led-bar
+                *ngIf='getModel()?.ledBar as ledBar'
+                [dotsize]='14'
+                [bar]='ledBar'
+                [pattern]='ledBar.tunePattern(getActive()?.index ?? -1)'
+                title='LED animation when using button shortcuts'
             />
         </div>
-    </div>
+        <div class='presets'>
+            <div
+                class='preset'
+                *ngFor='let preset of getPresets()'
+                >
+                <div class='button' [ngClass]='isActive(preset)' (click)='setPresetConfirm(preset)'>
+                    <div class='name'>{{preset.name}}</div>
+                    <div class='desc'>{{preset.desc}}</div>
+                </div>
+                <input
+                    *ngIf='preset.readonly'
+                    type='text'
+                    class='fixedvalue readonly'
+                    [value]=preset.fixed
+                />
+                <app-input-number
+                    *ngIf='!preset.readonly && !preset.hidden'
+                    [value]=$any(preset.value)
+                    (update)='setValue(preset, $event)'
+                    [unit]=mode.unit
+                    [min]='mode.min'
+                    [max]='mode.max'
+                    [step]='mode.step'
+                    [decimals]='mode.decimals || 0'
+                    [factor]='mode.factor || 1'
+                />
+                <input
+                    *ngIf='mode.slider && !preset.readonly && !preset.hidden'
+                    type='range'
+                    class='slider'
+                    [min]='mode.min'
+                    [max]='mode.max'
+                    [step]='mode.step'
+                    [value]='preset.value ?? mode.min'
+                    (input)='setSliderValue(preset, $event)'
+                />
+            </div>
+        </div>
+    </ng-container>
+
+    <!-- Multi-channel independent touch layout (e.g. Right stick + ABXY) -->
+    <ng-container *ngIf='hasChannels()'>
+        <div class='channel' *ngFor='let channel of mode.channels'>
+            <div class='channel-header'>
+                <div class='channel-meta'>
+                    <h3>{{channel.title}}</h3>
+                    <div class='channel-desc' *ngIf='channel.desc'>{{channel.desc}}</div>
+                </div>
+                <div class='leds compact' *ngIf='!mode.singleSlider && webusb.isController() && getModel()?.ledBar'>
+                    <app-led-bar
+                        *ngIf='getModel()?.ledBar as ledBar'
+                        [dotsize]='12'
+                        [bar]='ledBar'
+                        [pattern]='ledBar.tunePattern(getActive(channel.configIndex, channel.presets)?.index ?? -1)'
+                        title='LED animation when using button shortcuts'
+                    />
+                </div>
+            </div>
+            <div class='single-control' *ngIf='mode.singleSlider && channel.presets.length > 0'>
+                <app-input-number
+                    [value]=$any(channel.presets[0].value)
+                    (update)='setValue(channel.presets[0], $event, channel.configIndex, channel.presets)'
+                    [unit]=mode.unit
+                    [min]='mode.min'
+                    [max]='mode.max'
+                    [step]='mode.step'
+                    [decimals]='mode.decimals || 0'
+                    [factor]='mode.factor || 1'
+                />
+                <span class='range-bound'>{{mode.min}}</span>
+                <input
+                    type='range'
+                    class='slider wide'
+                    [min]='mode.min'
+                    [max]='mode.max'
+                    [step]='mode.step'
+                    [value]='channel.presets[0].value ?? mode.min'
+                    (input)='setSliderValue(channel.presets[0], $event, channel.configIndex, channel.presets)'
+                />
+                <span class='range-bound'>{{mode.max}}</span>
+            </div>
+            <div class='presets' *ngIf='!mode.singleSlider'>
+                <div
+                    class='preset'
+                    *ngFor='let preset of getPresets(channel.presets)'
+                    >
+                    <div
+                        class='button'
+                        [ngClass]='isActive(preset, channel.configIndex, channel.presets)'
+                        (click)='setPresetConfirm(preset, channel.configIndex, channel.presets)'
+                        >
+                        <div class='name'>{{preset.name}}</div>
+                        <div class='desc'>{{preset.desc}}</div>
+                    </div>
+                    <app-input-number
+                        *ngIf='!preset.readonly && !preset.hidden'
+                        [value]=$any(preset.value)
+                        (update)='setValue(preset, $event, channel.configIndex, channel.presets)'
+                        [unit]=mode.unit
+                        [min]='mode.min'
+                        [max]='mode.max'
+                        [step]='mode.step'
+                        [decimals]='mode.decimals || 0'
+                        [factor]='mode.factor || 1'
+                    />
+                    <input
+                        *ngIf='mode.slider && !preset.readonly && !preset.hidden'
+                        type='range'
+                        class='slider'
+                        [min]='mode.min'
+                        [max]='mode.max'
+                        [step]='mode.step'
+                        [value]='preset.value ?? mode.min'
+                        (input)='setSliderValue(preset, $event, channel.configIndex, channel.presets)'
+                    />
+                </div>
+            </div>
+        </div>
+    </ng-container>
 </div>
 
 <dialog id='dialog-protocol'>

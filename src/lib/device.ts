@@ -30,6 +30,7 @@ import {
   ModelDefinition,
   ALPAKKA_V0,
   ALPAKKA_V1,
+  getModelByUsbId,
   getModelByDeviceId,
   getModelByProductName,
 } from 'lib/models'
@@ -157,8 +158,12 @@ export class Device {
   }
 
   getName() {
-    // Older T3CE firmware reports the USB product name 'Alpakka'.
-    const model = getModelByDeviceId(this.deviceId)
+    // Prefer USB VID/PID match so each PID maps cleanly to its own model name & UI,
+    // falling back to Ctrl deviceId (e.g. Linux XInput-Unix 045E:028E) and productName.
+    const model =
+      getModelByUsbId(this.usbDevice.vendorId, this.usbDevice.productId) ??
+      getModelByDeviceId(this.deviceId) ??
+      getModelByProductName(this.usbDevice.productName)
     if (model) return model.name
     return this.usbDevice.productName
   }
@@ -174,6 +179,7 @@ export class Device {
 
   isController() {
     if (this.usbDevice.productName == 'Alpakka') return true
+    if (getModelByUsbId(this.usbDevice.vendorId, this.usbDevice.productId)) return true
     if (getModelByProductName(this.usbDevice.productName)) return true
     return false
   }
@@ -188,12 +194,18 @@ export class Device {
 
   isAlpakkaV1() {
     // Older T3CE firmware reports the same name and serial.
-    const isOtherModel = !!getModelByDeviceId(this.deviceId)
+    const isOtherModel = !!(
+      getModelByUsbId(this.usbDevice.vendorId, this.usbDevice.productId) ??
+      getModelByDeviceId(this.deviceId)
+    )
     return this.usbDevice.productName == 'Alpakka' && this.usbDevice.serialNumber == 'v1' && !isOtherModel
   }
 
   getModel(): ModelDefinition {
-    const model = getModelByDeviceId(this.deviceId) ?? getModelByProductName(this.usbDevice.productName)
+    const model =
+      getModelByUsbId(this.usbDevice.vendorId, this.usbDevice.productId) ??
+      getModelByDeviceId(this.deviceId) ??
+      getModelByProductName(this.usbDevice.productName)
     if (model) return model
     if (this.isAlpakkaV0()) return ALPAKKA_V0
     return ALPAKKA_V1

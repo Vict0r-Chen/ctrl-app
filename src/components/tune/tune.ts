@@ -12,8 +12,15 @@ import { ConfigIndex } from 'lib/ctrl'
 import { Device } from 'lib/device'
 import { ModelDefinition } from 'lib/models'
 
-interface Modes  {
+interface Modes {
   [key: string]: Mode
+}
+
+interface ChannelGroup {
+  title: string
+  desc?: string
+  configIndex: ConfigIndex
+  presets: Preset[]
 }
 
 interface Mode {
@@ -28,8 +35,11 @@ interface Mode {
   displayReversed: boolean,
   configIndex: ConfigIndex,
   presets: Preset[]
+  channels?: ChannelGroup[]
   isSupported?: (model: ModelDefinition) => boolean  // Only for some models.
   getPresets?: (model: ModelDefinition) => Preset[]  // Presets depending on the model.
+  slider?: boolean       // Show an inline range slider alongside the number stepper.
+  singleSlider?: boolean // Single continuous slider per channel without preset buttons.
   fixedOnly?: boolean    // Presets have no editable values.
   confirmTitle?: string  // Confirmation before changing the preset.
   confirm?: string
@@ -48,6 +58,12 @@ interface Preset {
   blink?: number,
   readonly?: boolean,
   hidden?: boolean,
+}
+
+interface PendingWrite {
+  configIndex: ConfigIndex
+  preset: Preset
+  presets: Preset[]
 }
 
 @Component({
@@ -69,6 +85,8 @@ export class TuneComponent {
   title: string = ''
   dialogProtocol: any
   dialogProtocolConfirmFunc: any
+  pendingWrites = new Map<ConfigIndex, PendingWrite>()
+  saving = false
 
   constructor(
     private router: Router,
@@ -95,7 +113,54 @@ export class TuneComponent {
       this.router.navigate(['/'])
       return
     }
-    if (this.mode.getPresets) this.mode = {...this.mode, presets: this.mode.getPresets(model)}
+    if (this.mode.configIndex == ConfigIndex.SENS_TOUCH && model.touchSens) {
+      const cfg = model.touchSens
+      const channels = cfg.channels?.map((ch) => ({
+        title: ch.title,
+        desc: ch.desc,
+        configIndex: ch.configIndex,
+        presets: cfg.singleSlider
+          ? [{
+              index: 0,
+              name: ch.title,
+              desc: '',
+              value: ch.defaultValue ?? 50,
+            }]
+          : (ch.presets ?? []).map((p) => ({
+              index: p.index,
+              name: p.name,
+              desc: p.desc,
+              value: p.defaultValue,
+              leds: 0b0010,
+              blink: 0,
+            })),
+      }))
+      const singlePresets = (cfg.presets ?? []).map((p) => ({
+        index: p.index,
+        name: p.name,
+        desc: p.desc,
+        value: p.defaultValue,
+        leds: 0b0010,
+        blink: 0,
+      }))
+      this.mode = {
+        ...this.mode,
+        unit: cfg.unit,
+        min: cfg.min,
+        max: cfg.max,
+        step: cfg.step,
+        factor: 1,
+        decimals: 0,
+        slider: !!cfg.slider,
+        singleSlider: !!cfg.singleSlider,
+        channels: channels && channels.length > 0 ? channels : undefined,
+        presets: channels && channels.length > 0 ? channels[0].presets : singlePresets,
+      }
+    } else if (this.mode.getPresets) {
+      this.mode = {...this.mode, presets: this.mode.getPresets(model)}
+    } else {
+      this.mode = {...this.mode, presets: this.mode.presets.map((p) => ({...p}))}
+    }
     this.init()
   }
 
@@ -106,59 +171,147 @@ export class TuneComponent {
     await this.getPreset()
   }
 
-  getPresets() {
-    if (this.mode.displayReversed) return this.mode.presets.slice().reverse()
-    else return this.mode.presets
+  hasChannels() {
+    return !!(this.mode.channels && this.mode.channels.length > 0)
   }
 
-  async getPreset() {
-    // console.log(`getPreset ${ConfigIndex[this.mode.configIndex]}`)
+  getPresets(presets: Preset[] = this.mode.presets) {
+    if (this.mode.displayReversed) return presets.slice().reverse()
+    else return presets
+  }
+
+  async fetchConfigInto(configIndex: ConfigIndex, presets: Preset[]) {
     const tunes = this.webusb.selectedDevice!.tunes
-    const presetWithValues = await tunes.getPreset(this.mode.configIndex)
+    const presetWithValues = await tunes.getPreset(configIndex)
     if (!this.mode.fixedOnly) {
-      for(let [index, preset] of  this.mode.presets.entries()) {
-        preset.value = presetWithValues.values[index]
+      const factor = this.mode.factor || 1
+      const rawMin = Math.round(this.mode.min / factor)
+      const rawMax = Math.round(this.mode.max / factor)
+      if (this.mode.singleSlider && presets.length > 0) {
+        const activeIdx = presetWithValues.presetIndex
+        const val = presetWithValues.values[activeIdx] ?? presetWithValues.values[0]
+        if (val !== undefined && val >= rawMin && val <= rawMax) {
+          presets[0].value = val
+        }
+        return
+      }
+      for (let [index, preset] of presets.entries()) {
+        const val = presetWithValues.values[index]
+        if (this.mode.slider && (val === undefined || val < rawMin || val > rawMax)) {
+          continue
+        }
+        preset.value = val
       }
     }
   }
 
-  setPresetConfirm(preset: Preset) {
-    const from = this.getActive()?.index
-    if (this.mode.confirm && (!this.mode.confirmIf || this.mode.confirmIf(from, preset.index))) {
-      this.dialogProtocolConfirmFunc = () => this.setPreset(preset)
-      this.showDialogProtocol()
+  async getPreset() {
+    if (this.mode.channels && this.mode.channels.length > 0) {
+      for (const channel of this.mode.channels) {
+        try {
+          await this.fetchConfigInto(channel.configIndex, channel.presets)
+        } catch (error) {
+          console.warn(`Failed to fetch touch channel ${channel.title}:`, error)
+        }
+      }
+      return
     }
-    else this.setPreset(preset)
+    await this.fetchConfigInto(this.mode.configIndex, this.mode.presets)
   }
 
-  async setPreset(preset: Preset) {
+  setPresetConfirm(
+    preset: Preset,
+    configIndex: ConfigIndex = this.mode.configIndex,
+    presets: Preset[] = this.mode.presets,
+  ) {
+    const from = this.getActive(configIndex, presets)?.index
+    if (this.mode.confirm && (!this.mode.confirmIf || this.mode.confirmIf(from, preset.index))) {
+      this.dialogProtocolConfirmFunc = () => this.queuePresetWrite(configIndex, preset, presets)
+      this.showDialogProtocol()
+    }
+    else this.queuePresetWrite(configIndex, preset, presets)
+  }
+
+  async setPreset(configIndex: ConfigIndex, preset: Preset, presets: Preset[]) {
     const tunes = this.webusb.selectedDevice!.tunes
-    const presetIndex = await tunes.setPreset(
-      this.mode.configIndex,
+    if (this.mode.singleSlider) {
+      const val = preset.value ?? this.mode.min
+      await tunes.setPreset(configIndex, 0, [val, val, val])
+      return
+    }
+    await tunes.setPreset(
+      configIndex,
       preset.index,
-      this.mode.presets.map((preset) => preset.value as number),
+      presets.map((p) => p.value ?? this.mode.min),
     )
   }
 
-  setValue(preset:Preset, value: number) {
+  setValue(
+    preset: Preset,
+    value: number,
+    configIndex: ConfigIndex = this.mode.configIndex,
+    presets: Preset[] = this.mode.presets,
+  ) {
     preset.value = value
-    this.setPreset(preset)
+    this.queuePresetWrite(configIndex, preset, presets)
   }
 
-  getActive() {
+  setSliderValue(
+    preset: Preset,
+    event: Event,
+    configIndex: ConfigIndex = this.mode.configIndex,
+    presets: Preset[] = this.mode.presets,
+  ) {
+    const raw = Number((event.target as HTMLInputElement).value)
+    const factor = this.mode.factor || 1
+    const clamped = Math.min(
+      Math.max(Math.round(raw / factor), Math.round(this.mode.min / factor)),
+      Math.round(this.mode.max / factor),
+    )
+    preset.value = clamped
+    this.queuePresetWrite(configIndex, preset, presets)
+  }
+
+  queuePresetWrite(configIndex: ConfigIndex, preset: Preset, presets: Preset[]) {
+    this.pendingWrites.set(configIndex, {configIndex, preset, presets})
+    if (!this.saving) this.flushPresetWrites()
+  }
+
+  async flushPresetWrites() {
+    this.saving = true
+    try {
+      while (this.pendingWrites.size > 0) {
+        const nextEntry = this.pendingWrites.entries().next().value as [ConfigIndex, PendingWrite]
+        this.pendingWrites.delete(nextEntry[0])
+        const write = nextEntry[1]
+        await this.setPreset(write.configIndex, write.preset, write.presets)
+      }
+    } finally {
+      this.saving = false
+    }
+  }
+
+  getActive(
+    configIndex: ConfigIndex = this.mode.configIndex,
+    presets: Preset[] = this.mode.presets,
+  ) {
     const tunes = this.webusb.selectedDevice!.tunes
-    const preset = tunes.presets[this.mode.configIndex]
+    const preset = tunes.presets[configIndex]
     if (preset === undefined) return undefined
     const presetIndex = preset!.presetIndex
-    return this.mode.presets.filter((preset) => preset.index === presetIndex).pop() as Preset
+    return presets.filter((p) => p.index === presetIndex).pop() as Preset
   }
 
   getModel() {
     return this.device?.getModel()
   }
 
-  isActive(preset: Preset) {
-    return preset === this.getActive() ? 'selected' : ''
+  isActive(
+    preset: Preset,
+    configIndex: ConfigIndex = this.mode.configIndex,
+    presets: Preset[] = this.mode.presets,
+  ) {
+    return preset === this.getActive(configIndex, presets) ? 'selected' : ''
   }
 
   showDialogProtocol() {

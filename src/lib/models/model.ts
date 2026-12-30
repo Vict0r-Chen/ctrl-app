@@ -46,6 +46,46 @@ export interface LedBar {
   tunePattern: (presetIndex: number) => LedBarPattern
 }
 
+export interface TouchSensPreset {
+  index: number
+  name: string
+  desc: string
+  defaultValue: number
+}
+
+export interface TouchSensChannel {
+  title: string
+  desc?: string
+  configIndex: ConfigIndex
+  defaultValue?: number
+  presets?: TouchSensPreset[]
+}
+
+// Custom touch sensitivity scale for models that use a dedicated touch IC
+// instead of Alpakka's raw RC charge time in microseconds.
+export interface TouchSensConfig {
+  unit: string
+  min: number
+  max: number
+  step: number
+  slider?: boolean
+  // Single continuous slider per channel without Low/Mid/High preset tiers.
+  singleSlider?: boolean
+  presets?: TouchSensPreset[]
+  // Optional per-zone independent touch channels (e.g. Right stick CH0 + ABXY CH1).
+  channels?: TouchSensChannel[]
+}
+
+export interface UsbDeviceId {
+  vendorId: number
+  productId: number
+}
+
+export interface GyroEngagePin {
+  pin: number
+  label: string
+}
+
 export interface ModelDefinition {
   name: string
   // Older firmware shows the "Firmware update required" dialog.
@@ -55,6 +95,8 @@ export interface ModelDefinition {
   firmwareNote?: string
   // Ctrl protocol device id (byte 1), for models identified by it.
   deviceId?: number
+  // USB VID/PID pairs that uniquely identify this controller model and UI.
+  usbIds?: UsbDeviceId[]
   // USB product name, for controllers that do not report 'Alpakka'.
   usbProductName?: string
   // Scroll wheel (ROTARY_UP / ROTARY_DOWN sections).
@@ -62,6 +104,10 @@ export interface ModelDefinition {
   extraButtons: ExtraButton[]
   // Different position (or tag) of Alpakka sections in the profile page.
   layoutOverrides: {[section: number]: ButtonLayout}
+  // Optional model-specific section titles (e.g. L6/R6 back paddles on T3U).
+  sectionTitles?: {[section: number]: string}
+  // Optional custom list of gyro engage pins (surface/button picker).
+  gyroEngagePins?: GyroEngagePin[]
   // Image drawn on top of the Alpakka profile template.
   profileTemplate?: string
   // Undefined for the Alpakka diamond LEDs.
@@ -72,6 +118,8 @@ export interface ModelDefinition {
   pollingRates: number[]
   // Global lighting settings (CONFIG LIGHT_*).
   hasLighting: boolean
+  // Optional model-specific touch sensitivity scale (undefined = Alpakka μs).
+  touchSens?: TouchSensConfig
   // Procedures not offered in the action picker.
   unsupportedProcs: HID[]
   // Settings not shown (advanced settings, and settings pages like SENS_TOUCH).
