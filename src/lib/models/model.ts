@@ -8,13 +8,16 @@
 import { ConfigIndex } from 'lib/ctrl'
 import { HID } from 'lib/hid'
 
+export type ButtonTagIcon = 'view' | 'menu' | 'minus' | 'plus'
+
 // Position of a section in the profile page.
 export interface ButtonLayout {
   column?: number | string
   row?: number | string
   rect?: [number, number, number, number]  // x, y, width, height in template pixels.
   cls?: string
-  tag?: string  // Button name, for buttons not drawn in the template image.
+  tag?: string          // Button name, for buttons not drawn in the template image.
+  tagIcon?: ButtonTagIcon  // Crisp vector silkscreen icon tag (e.g. View/Menu/Minus/Plus).
 }
 
 // Model specific button, using a section index that has no meaning (or a

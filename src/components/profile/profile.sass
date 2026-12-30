@@ -31,10 +31,27 @@
             padding-left: 15% !important
         .thin
             padding-left: 0% !important
-        // Cells with a text tag instead of a background icon, the tag has a
-        // fixed width so the action chips never cover it.
+        // Cells with a text or silkscreen icon tag instead of a background icon,
+        // the tag has a fixed width so the action chips never cover it.
         .tagged
             padding-left: 4.6cqw !important
+            z-index: 1
+        // Centered tag + action chips (used by top-center touchpad T3).
+        .centered-tag
+            padding-left: 0 !important
+            display: flex
+            align-items: center
+            justify-content: center
+            gap: 0.5cqw
+            .tag
+                position: static
+                width: auto
+                height: auto
+            app-action-preview
+                position: static
+                height: auto
+            &:not(.has-actions) app-action-preview
+                display: none
 
         .fixed_aspect
             height: min(100%, 100cqw * (2600 / 3160))
@@ -108,14 +125,28 @@
         pointer-events: none
         span
             min-width: 2.6cqw
-            padding: 0.15cqw 0.3cqw
+            height: 2.25cqw
+            padding: 0.1cqw 0.35cqw
             border: 0.12cqw solid hsl(0deg, 0%, 55%)
             border-radius: 0.5cqw
             font-size: 1.15cqw
-            line-height: 1.3
+            line-height: 1
             font-weight: bold
             text-align: center
-            color: hsl(0deg, 0%, 75%)
+            color: hsl(0deg, 0%, 78%)
+            display: inline-flex
+            align-items: center
+            justify-content: center
+        &.round-tag span
+            min-width: 2.25cqw
+            width: 2.25cqw
+            height: 2.25cqw
+            padding: 0
+            border-radius: 999px
+        svg
+            width: 1.35cqw
+            height: 1.35cqw
+            display: block
 
     app-action-preview
         &.centered

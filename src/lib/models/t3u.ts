@@ -7,15 +7,20 @@
 import { SectionIndex, ConfigIndex } from 'lib/ctrl'
 import { HID } from 'lib/hid'
 import { PinV1 } from 'lib/pin'
-import { ButtonLayout, LedBarPattern, ModelDefinition } from 'lib/models/model'
+import { ButtonLayout, ButtonTagIcon, LedBarPattern, ModelDefinition } from 'lib/models/model'
 
-// Top center buttons, 3 rows x 2 columns above the cover art.
-const TOP_X = [1080, 1600]
-const TOP_Y = [20, 200, 380]
-const TOP_W = 480
-const TOP_H = 150
+// Top center 6 faceplate buttons (3 rows x 2 columns above the cover art),
+// leaving a center corridor (x=1535..1625) for T3's vertical callout line to
+// the GAMESIR touchpad.
+const TOP_X = [1125, 1625]
+const TOP_Y = [180, 306, 432]
+const TOP_W = 410
+const TOP_H = 114
 const top = (col: number, row: number, tag: string): ButtonLayout => {
   return {rect: [TOP_X[col], TOP_Y[row], TOP_W, TOP_H], tag}
+}
+const topIcon = (col: number, row: number, tagIcon: ButtonTagIcon): ButtonLayout => {
+  return {rect: [TOP_X[col], TOP_Y[row], TOP_W, TOP_H], tagIcon}
 }
 
 // 5 white LEDs laid out as `x xxx x`, driven in 3 groups: bit 0 = center LED,
@@ -55,31 +60,34 @@ export const T3U: ModelDefinition = {
   hasRotary: false,
   // All 9 extra programmable buttons beyond the 18 base sections (C2/C3/L6/R6
   // reuse SELECT_2/START_2/L4/R4 for full Alpakka default profile compatibility).
+  // Plan B layout: 2x2 shoulder blocks (LT/L4 + LB/T1 on left, R4/RT + T2/RB on
+  // right) directly above the matching shoulder cutouts, T3 centered above the
+  // GAMESIR touchpad, and the 6 faceplate silkscreen icons in 2x3 below T3.
   extraButtons: [
-    {section: 0,             title: 'Button C1',   layout: top(0, 0, 'C1')},
-    {section: 62,            title: 'Button C4',   layout: top(1, 0, 'C4')},
-    {section: SECTION_EX_L4, title: 'Shoulder L4', layout: {rect: [0, 298, 480, 100], tag: 'L4', cls: 'overflow'}},
-    {section: SECTION_EX_R4, title: 'Shoulder R4', layout: {rect: [2680, 298, 480, 100], tag: 'R4'}},
-    {section: SECTION_EX_L5, title: 'Back L5',     layout: {rect: [0, 1110, 480, 130], tag: 'L5', cls: 'overflow'}},
-    {section: SECTION_EX_R5, title: 'Back R5',     layout: {rect: [2680, 1110, 480, 130], tag: 'R5'}},
-    {section: 63,            title: 'Button T1',   layout: {column: '16/18', row: '17/19', tag: 'T1'}},
-    {section: 29,            title: 'Button T2',   layout: {column: '16/18', row: '19/21', tag: 'T2'}},
-    {section: 30,            title: 'Button T3',   layout: {column: '16/18', row: '21/23', tag: 'T3'}},
+    {section: 0,             title: 'Button View (C1)', layout: topIcon(0, 0, 'view')},
+    {section: 62,            title: 'Button Menu (C4)', layout: topIcon(1, 0, 'menu')},
+    {section: SECTION_EX_L4, title: 'Shoulder L4',      layout: {rect: [420, 20, 635, 116], tag: 'L4'}},
+    {section: SECTION_EX_R4, title: 'Shoulder R4',      layout: {rect: [2055, 20, 630, 116], tag: 'R4'}},
+    {section: SECTION_EX_L5, title: 'Back L5',          layout: {rect: [0, 1110, 480, 130], tag: 'L5', cls: 'overflow'}},
+    {section: SECTION_EX_R5, title: 'Back R5',          layout: {rect: [2680, 1110, 480, 130], tag: 'R5'}},
+    {section: 63,            title: 'Touchpad T1 (TL)', layout: {rect: [420, 180, 635, 116], tag: 'T1'}},
+    {section: 29,            title: 'Touchpad T2 (TR)', layout: {rect: [2055, 180, 630, 116], tag: 'T2'}},
+    {section: 30,            title: 'Touchpad T3',      layout: {rect: [1340, 20, 480, 116], tag: 'T3', cls: 'centered-tag'}},
   ],
   layoutOverrides: {
-    [SectionIndex.SELECT_2]: top(0, 1, 'C2'),
-    [SectionIndex.START_2]:  top(1, 1, 'C3'),
-    [SectionIndex.SELECT_1]: top(0, 2, 'View'),
-    [SectionIndex.START_1]:  top(1, 2, 'Menu'),
+    [SectionIndex.SELECT_2]: top(0, 1, 'LC'),
+    [SectionIndex.START_2]:  top(1, 1, 'RC'),
+    [SectionIndex.SELECT_1]: topIcon(0, 2, 'minus'),
+    [SectionIndex.START_1]:  topIcon(1, 2, 'plus'),
     // Lower back paddles L6/R6 map to Alpakka L4/R4 slots so default Jump/Crouch presets work out of the box.
     [SectionIndex.L4]:       {rect: [0, 1335, 480, 130], tag: 'L6', cls: 'overflow'},
     [SectionIndex.R4]:       {rect: [2680, 1335, 480, 130], tag: 'R6'},
   },
   sectionTitles: {
-    [SectionIndex.SELECT_1]: 'Button View',
-    [SectionIndex.START_1]:  'Button Menu',
-    [SectionIndex.SELECT_2]: 'Button C2',
-    [SectionIndex.START_2]:  'Button C3',
+    [SectionIndex.SELECT_1]: 'Button Minus (-)',
+    [SectionIndex.START_1]:  'Button Plus (+)',
+    [SectionIndex.SELECT_2]: 'Button LC (C2)',
+    [SectionIndex.START_2]:  'Button RC (C3)',
     [SectionIndex.L1]:       'Bumper LB (L1)',
     [SectionIndex.R1]:       'Bumper RB (R1)',
     [SectionIndex.L2]:       'Trigger LT (L2)',
@@ -112,15 +120,15 @@ export const T3U: ModelDefinition = {
     {pin: 221,              label: 'R4 (Shoulder)'},
     {pin: 223,              label: 'R5 (Back)'},
     {pin: PinV1.R4,         label: 'R6 (Back)'},
-    {pin: PinV1.SELECT_1,   label: 'View'},
-    {pin: PinV1.START_1,    label: 'Menu'},
-    {pin: 224,              label: 'C1'},
-    {pin: PinV1.SELECT_2,   label: 'C2'},
-    {pin: PinV1.START_2,    label: 'C3'},
-    {pin: 225,              label: 'C4'},
-    {pin: 226,              label: 'T1'},
-    {pin: 227,              label: 'T2'},
-    {pin: 228,              label: 'T3'},
+    {pin: PinV1.SELECT_1,   label: 'Minus (-)'},
+    {pin: PinV1.START_1,    label: 'Plus (+)'},
+    {pin: 224,              label: 'View (C1)'},
+    {pin: PinV1.SELECT_2,   label: 'LC (C2)'},
+    {pin: PinV1.START_2,    label: 'RC (C3)'},
+    {pin: 225,              label: 'Menu (C4)'},
+    {pin: 226,              label: 'T1 (TL)'},
+    {pin: 227,              label: 'T2 (TR)'},
+    {pin: 228,              label: 'T3 (Touchpad)'},
   ],
   profileTemplate: '/assets/profile_template_t3u.svg',
   ledBar: {

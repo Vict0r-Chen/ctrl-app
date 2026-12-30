@@ -162,8 +162,12 @@ export class ProfileComponent {
     if (pos.rect) style = rectStyle(pos.rect)
     let cls = pos.cls || ''
     const tag = pos.tag || ''
-    // Text tags replace the icon area at the left of the cell.
-    if (tag) cls += ' tagged'
+    const tagIcon = pos.tagIcon || ''
+    // Text tags or silkscreen icon tags replace the icon area at the left of the cell.
+    if (tag || tagIcon) cls += ' tagged'
+    if (section instanceof CtrlButton && section.actions.some((g) => g.sizeValid() > 0)) {
+      cls += ' has-actions'
+    }
     let analog = false
     if (this.sectionCouldBeAnalog(section)) analog = true
     if (section.sectionIndex == this.selected?.sectionIndex) cls += ' selected'
@@ -173,6 +177,7 @@ export class ProfileComponent {
       style,
       analog,
       tag,
+      tagIcon,
       click: () => this.setSelected(section),
     }
   }
